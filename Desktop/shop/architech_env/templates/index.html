@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architech</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts-online.ru/fonts/trafaret-kit" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <script>
+        const langData = {
+            ru: {
+                "search_placeholder": "Ищите продукты...",
+                "catalog": "Категории",
+                "new_products": "Новые продукты",
+                "bestsellers": "Популярные продукты",
+                "view_details": "Просмотр деталей",
+                "privacy_policy": "Политика конфиденциальности",
+                "terms_of_service": "Условия обслуживания",
+                "support": "Поддержка",
+                "lang_button": "Рус",
+                "slide_alt": "Слайд 1",
+                "all_categories": "Все"
+            },
+            uz: {
+                "search_placeholder": "Mahsulotlarni qidiring...",
+                "catalog": "Kategoriyalar",
+                "new_products": "Yangi mahsulotlar",
+                "bestsellers": "Mashhur mahsulotlar",
+                "view_details": "Batafsil ko'rish",
+                "privacy_policy": "Maxfiylik siyosati",
+                "terms_of_service": "Xizmat ko'rsatish shartlari",
+                "support": "Qo'llab-quvvatlash",
+                "lang_button": "O'zb",
+                "slide_alt": "Slayd 1",
+                "all_categories": "Barchasi"
+            }
+        };
+
+        // Функция только для клиентского обновления UI (без reload)
+        function updateUI(lang) {
+            console.log('Updating UI for lang:', lang);  // Debug
+
+            const langElements = document.querySelectorAll("[data-lang]");
+            langElements.forEach(element => {
+                const langKey = element.getAttribute("data-lang");
+                const newText = langData[lang][langKey];
+                if (newText) {
+                    element.textContent = newText;
+                } else {
+                    console.warn('No translation for key:', langKey);  // Debug
+                }
+            });
+
+            // Обновите спан кнопки языка
+            const langSpan = document.querySelector("[data-lang='lang_button']");
+            if (langSpan) langSpan.textContent = langData[lang]["lang_button"];
+        }
+
+        // Функция фильтрации по категориям (выдвинута наружу)
+        function filterCategory(category) {
+            const url = new URL(window.location);
+            url.searchParams.set('category', category);
+            window.location.href = url.toString();
+        }
+
+        // Основная функция переключения (UI + reload для сервера)
+        function switchLanguage(lang) {
+            console.log('Switching to lang:', lang);  // Debug
+
+            updateUI(lang);  // Обновить UI сразу
+
+            // Закройте меню
+            document.getElementById("lang-menu").classList.add("hidden");
+
+            // Сохраните в localStorage (fallback)
+            localStorage.setItem('lang', lang);
+
+            // Reload только для серверного обновления (продукты/категории)
+            window.location.href = `?lang=${lang}`;
+        }
+
+        function toggleLangMenu() {
+            const menu = document.getElementById("lang-menu");
+            menu.classList.toggle("hidden");
+        }
+
+        document.addEventListener('click', function(event) {
+            const langButton = document.getElementById("lang-button");
+            const langMenu = document.getElementById("lang-menu");
+            if (!langButton.contains(event.target) && !langMenu.contains(event.target)) {
+                langMenu.classList.add("hidden");
+            }
+        });
+
+        // JS для фильтрации по категориям
+        document.addEventListener('DOMContentLoaded', function() {
+            const categoryBtns = document.querySelectorAll('.category-btn');
+            const productCards = document.querySelectorAll('.product-card');
+
+            categoryBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const category = this.dataset.category;
+                    categoryBtns.forEach(b => b.classList.remove('bg-yellow-500'));
+                    this.classList.add('bg-yellow-500');
+
+                    productCards.forEach(card => {
+                        if (category === 'all' || card.dataset.category === category) {
+                            card.classList.remove('hidden');
+                        } else {
+                            card.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            // Инициализация языка при загрузке (только UI, без reload)
+            let currentLang = localStorage.getItem('lang') || 'ru';
+            const urlLang = new URLSearchParams(window.location.search).get('lang');
+            if (urlLang) currentLang = urlLang;
+            updateUI(currentLang);  // <-- Только UI, без switchLanguage (чтобы избежать loop)
+
+            // Обработчики для слайдера
+            document.getElementById('prev-slide').addEventListener('click', prevSlide);
+            document.getElementById('next-slide').addEventListener('click', nextSlide);
+        });
+
+        // Toggle mobile menu
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('open');
+        }
+
+        // Slider touch-swipe
+        let startX = 0;
+        let currentSlide = 0;
+        document.getElementById('slider').addEventListener('touchstart', e => startX = e.touches[0].clientX);
+        document.getElementById('slider').addEventListener('touchend', e => {
+            let endX = e.changedTouches[0].clientX;
+            if (startX - endX > 50) { nextSlide(); }  // Swipe left
+            if (endX - startX > 50) { prevSlide(); }  // Swipe right
+        });
+
+        // Slider buttons (простая логика)
+        function nextSlide() {
+            const slides = document.querySelectorAll('.slide');
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+
+        function prevSlide() {
+            const slides = document.querySelectorAll('.slide');
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+    </script>
+    <style>
+        /* Ваши стили (из предыдущего) */
+        .lang-dropdown { position: relative; }
+        .lang-menu { position: absolute; top: 100%; right: 0; min-width: 120px; background-color: #1f2937; border-radius: 0.375rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); z-index: 50; }
+        .lang-menu button { display: block; width: 100%; text-align: left; padding: 0.5rem 1rem; color: #f3f4f6; }
+        .lang-menu button:hover { background-color: #374151; }
+
+        /* Стиль для логотипа (трафаретный шрифт) */
+        @font-face {
+            font-family: 'Trafaret Kit';
+            src: url('/static/fonts/trafaret-kit.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+        .logo-letter {
+            font-family: 'Trafaret Kit', sans-serif;
+            letter-spacing: 0.1em;
+            }
+
+        /* Контейнер для растяжки логотипа */
+        .logo-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* Custom responsive стили */
+        @media (max-width: 768px) {
+            nav ul { display: none; }
+            .hamburger { display: block; }
+            .hamburger-menu { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1f2937; z-index: 100; transform: translateX(-100%); transition: transform 0.3s; }
+            .hamburger-menu.open { transform: translateX(0); }
+            .hamburger-menu ul { flex-direction: column; padding: 2rem; }
+
+            footer iframe { width: 100%; height: 200px; }
+
+            #product-grid { grid-template-columns: 1fr; }
+            .product-card img { height: 200px; object-fit: cover; }
+
+            .flex.justify-between { flex-direction: column; gap: 0.5rem; }
+            .category-btn { width: 100%; margin: 0; }
+
+            /* Для мобильного: логотип поменьше и space-around вместо between */
+            .logo-letter { font-size: 4.5rem !important; }
+            .logo-container { justify-content: space-around; }
+        }
+
+        .hamburger { display: none; cursor: pointer; padding: 0.5rem; }
+        .hamburger svg { width: 24px; height: 24px; }
+
+        #slider { touch-action: pan-y; }
+    </style>
+</head>
+<body class="bg-gray-800 font-sans text-gray-200">
+    <!-- Header -->
+    <header class="bg-gray-900 text-gray-100">
+        <div class="container mx-auto flex flex-col py-4">
+            <!-- Logo (растянут: A слева, h справа) -->
+            <div class="logo-container mb-2">
+                <span class="text-8xl font-bold logo-letter">A</span>
+                <span class="text-8xl font-bold logo-letter">R</span>
+                <span class="text-8xl font-bold logo-letter">H</span>
+                <span class="text-8xl font-bold logo-letter">I</span>
+                <span class="text-8xl font-bold logo-letter">T</span>
+                <span class="text-8xl font-bold logo-letter">E</span>
+                <span class="text-8xl font-bold logo-letter">C</span>
+                <span class="text-8xl font-bold logo-letter">H</span>
+            </div>
+            <!-- Подлоготип слева + Поиск+Язык справа -->
+            <div class="flex justify-between items-center py-2">
+                <!-- Sub SoftStyle.uz слева -->
+                <div class="text-left text-base py-2 font-medium sub-logo">
+                    <p> sub <i><a href="https://softstyle.uz/">softstyle.uz</a></i></p>
+                </div>
+                <!-- Search Bar and Language Switcher справа -->
+                <div class="flex items-center">
+                    <form class="flex mr-4" method="get">
+                        <input type="text" name="q" value="{{ search_query }}" placeholder="{{ search_placeholder|default:'Ищите продукты...' }}" class="p-2 rounded-l-md focus:outline-none bg-gray-700 text-gray-200 border border-gray-600" data-lang="search_placeholder">
+                        <button type="submit" class="bg-yellow-500 text-gray-900 p-2 rounded-r-md hover:bg-yellow-600">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </button>
+                    </form>
+                    <!-- Language Switcher -->
+                    <div class="lang-dropdown">
+                        <button id="lang-button" onclick="toggleLangMenu()" class="text-yellow-500 hover:text-yellow-400 px-3 py-2 flex items-center">
+                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                            </svg>
+                            <span data-lang="lang_button">Рус</span>
+                            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div id="lang-menu" class="lang-menu hidden">
+                            <button onclick="switchLanguage('ru')">Русский</button>
+                            <button onclick="switchLanguage('uz')">O'zbekcha</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="bg-gray-700 text-gray-100">
+        <div class="container mx-auto py-2 flex items-center justify-between">
+            <!-- Hamburger for mobile -->
+            <button class="hamburger md:hidden" onclick="toggleMobileMenu()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+
+            <!-- Dropdown Catalog -->
+            <div class="relative mr-6">
+                <button id="catalog-btn" class="bg-gray-600 px-4 py-2 rounded-md hover:bg-gray-500" data-lang="catalog">Категории</button>
+                <ul id="catalog-menu" class="absolute hidden bg-gray-600 text-gray-100 rounded-md mt-1 w-48">
+                    {% for choice in categories %}
+                    <li><a href="#{{ choice.0 }}" class="block px-4 py-2 hover:bg-gray-500">{{ choice.1 }}</a></li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Nav links (скрыть на мобильных) -->
+            <ul class="flex space-x-6 hidden md:flex">
+                <li><a href="/new" class="hover:text-yellow-500" data-lang="new_products">Новые продукты</a></li>
+                <li><a href="/bestsellers" class="hover:text-yellow-500" data-lang="bestsellers">Популярные продукты</a></li>
+            </ul>
+        </div>
+
+        <!-- Mobile menu (hamburger) -->
+        <div id="mobile-menu" class="hamburger-menu hidden">
+            <button onclick="toggleMobileMenu()" class="absolute top-4 right-4 text-white">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+            <ul class="flex flex-col space-y-4 p-4">
+                <li><a href="/new" class="hover:text-yellow-500" data-lang="new_products">Новые продукты</a></li>
+                <li><a href="/bestsellers" class="hover:text-yellow-500" data-lang="bestsellers">Популярные продукты</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto py-6">
+        <!-- Slider -->
+        <div class="relative mb-6">
+            <div id="slider" class="w-full h-64 overflow-hidden rounded-md">
+                <img src="2.jpg" alt="Слайд 1" class="w-full h-full object-cover slide active" data-lang="slide_alt">
+                <img src="2 copy.jpg" alt="Slide 2" class="w-full h-full object-cover slide hidden">
+                <img src="photo_2025-07-28_21-33-29 (3).jpg" alt="Slide 3" class="w-full h-full object-cover slide hidden">
+            </div>
+            <button id="prev-slide" class="absolute left-0 top-1/2 transform -translate-y-1/2 bg-gray-700 text-gray-100 p-2 rounded-r-md hover:bg-gray-600">←</button>
+            <button id="next-slide" class="absolute right-0 top-1/2 transform -translate-y-1/2 bg-gray-700 text-gray-100 p-2 rounded-l-md hover:bg-gray-600">→</button>
+        </div>
+
+        <!-- Categories -->
+        <div class="flex justify-between mb-6">
+            {% for choice in categories %}
+            <button class="category-btn flex-1 bg-gray-600 text-gray-100 p-4 mx-1 rounded-md hover:bg-gray-500 {% if selected_category == choice.0 %}bg-yellow-500{% endif %}" data-category="{{ choice.0 }}" data-lang="{{ choice.1|lower }}" onclick="filterCategory('{{ choice.0 }}')">{{ choice.1 }}</button>
+            {% endfor %}
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {% for product in products %}
+            <div class="bg-gray-700 p-4 rounded-md shadow-md product-card" data-category="{{ product.product_type }}">
+                {% with image=product.images.first %}
+                    <img src="{{ product.first_image_url|default:'https://via.placeholder.com/150?text=No+Image' }}" alt="{{ product.name }}" class="w-full h-48 object-cover rounded-md">
+                {% endwith %}
+                <h3 class="mt-2 font-semibold">{{ product.name }}</h3>
+                <p class="text-gray-400">{{ product.price }} сум</p>
+                <a href="/product/{{ product.id }}" class="mt-2 inline-block text-yellow-500 hover:underline" data-lang="view_details">Просмотр деталей</a>
+            </div>
+            {% empty %}
+            <p class="col-span-full text-center text-gray-400">Нет продуктов. Добавьте в админке!</p>
+            {% endfor %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-100 py-6">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="w-full md:w-1/3 mb-4 md:mb-0">
+                <iframe src="https://www.google.com/maps/embed?pb=..." width="300" height="300" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+            </div>
+            <div class="text-center md:text-left">
+                <h3 class="text-xl font-bold">Связаться с нами</h3>
+                <p>Телефон: +998 91 174-12-22</p>
+                <p>Address: Ташкент, Мирзо Улугбекский р-н, улица Имперская, дом 45</p>
+                <p>Работаем: Понедельник-Пятница 7:00-23:00, Суббота 7:00-17:00</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

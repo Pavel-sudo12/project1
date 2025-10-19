@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить продукт - Architech</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-800 text-gray-200 p-6">
+    <div class="container mx-auto max-w-2xl">
+        <h1 class="text-3xl font-bold mb-6">Добавить новый продукт</h1>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-4 p-4 rounded-md {% if message.tags == 'success' %}bg-green-600{% else %}bg-red-600{% endif %} text-white">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data" class="space-y-4">
+            {% csrf_token %}
+
+            <!-- Поля продукта -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{ form.name_ru.label_tag }} {{ form.name_ru }}
+                {{ form.name_uz.label_tag }} {{ form.name_uz }}
+                {{ form.description_ru.label_tag }} {{ form.description_ru }}
+                {{ form.description_uz.label_tag }} {{ form.description_uz }}
+                {{ form.price.label_tag }} {{ form.price }}
+                {{ form.product_type.label_tag }} {{ form.product_type }}  <!-- Dropdown -->
+            </div>
+
+            <!-- Изображения (formset) -->
+            <h3 class="text-xl font-semibold mt-6">Изображения (1–5 шт.)</h3>
+            {{ formset.management_form }}  <!-- Скрытые поля formset -->
+            {% for form in formset %}
+                <div class="border p-4 rounded-md mb-2">
+                    {{ form.image_path.label }} {{ form.image_path }}  <!-- Multiple file input -->
+                    {% if form.instance.pk %}{{ form.DELETE }} Удалить{% endif %}
+                    {% if form.errors %}{{ form.errors }}{% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="bg-yellow-500 text-gray-900 px-6 py-2 rounded-md hover:bg-yellow-600">Сохранить</button>
+            <a href="{% url 'home' %}" class="bg-gray-600 text-white px-6 py-2 rounded-md hover:bg-gray-500">Отмена</a>
+        </form>
+    </div>
+</body>
+</html>
